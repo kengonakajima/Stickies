@@ -287,11 +287,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         autoHideItem.state = visibilityController.isAutoHideEnabled ? .on : .off
         menu.addItem(autoHideItem)
 
-        let idleMenuItem = NSMenuItem(title: "無操作で再表示する秒数", action: nil, keyEquivalent: "")
+        let idleMenuItem = NSMenuItem(title: "無操作で再表示する時間", action: nil, keyEquivalent: "")
         let idleSubmenu = NSMenu()
-        for sec in [3.0, 5.0, 10.0, 30.0] {
+        let options: [(String, TimeInterval)] = [
+            ("30 秒", 30),
+            ("1 分", 60),
+            ("3 分", 180),
+            ("5 分", 300),
+            ("10 分", 600)
+        ]
+        for (label, sec) in options {
             let item = NSMenuItem(
-                title: "\(Int(sec)) 秒",
+                title: label,
                 action: #selector(selectIdleThreshold(_:)),
                 keyEquivalent: ""
             )

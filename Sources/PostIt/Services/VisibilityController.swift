@@ -39,7 +39,7 @@ final class VisibilityController {
         onVisibilityChanged: @escaping (Bool) -> Void
     ) {
         let savedThreshold = UserDefaults.standard.double(forKey: Self.idleThresholdKey)
-        self.idleThreshold = savedThreshold > 0 ? savedThreshold : 5.0
+        self.idleThreshold = savedThreshold > 0 ? savedThreshold : 180.0
 
         if UserDefaults.standard.object(forKey: Self.autoHideEnabledKey) != nil {
             self.isAutoHideEnabled = UserDefaults.standard.bool(forKey: Self.autoHideEnabledKey)
