@@ -124,4 +124,29 @@ final class StickyNote: ObservableObject, Identifiable {
     var isEffectivelyEmpty: Bool {
         text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
+
+    /// Computes a tight default size based on text content so notes never waste screen space.
+    static func recommendedSize(for text: String) -> CGSize {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.isEmpty {
+            return CGSize(width: 215, height: 48)
+        }
+        let rawLines = trimmed.components(separatedBy: .newlines)
+        let lineCount = max(1, rawLines.count)
+
+        // Approximate visual width (CJK chars ~13.5pt, ASCII ~8pt) + left bar (18pt) + padding (20pt)
+        let maxLineWidth: CGFloat = rawLines.map { line -> CGFloat in
+            var w: CGFloat = 0
+            for scalar in line.unicodeScalars {
+                w += scalar.isASCII ? 8.2 : 13.8
+            }
+            return w
+        }.max() ?? 120
+
+        let width = min(300, max(150, ceil(maxLineWidth + 42)))
+        let height: CGFloat = lineCount == 1
+            ? 28
+            : min(360, max(46, CGFloat(lineCount) * 19.5 + 12))
+        return CGSize(width: width, height: height)
+    }
 }

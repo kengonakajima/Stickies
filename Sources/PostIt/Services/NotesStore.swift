@@ -12,6 +12,7 @@ final class NotesStore: ObservableObject {
     /// Callback invoked when notes are added, removed, or their external window metadata changes.
     var onNotesStructureChanged: (() -> Void)?
     var onExternalWindowStateChanged: ((StickyNote) -> Void)?
+    var onExternalContentChanged: ((StickyNote) -> Void)?
 
     private var watcher: DirectoryWatcher?
     private var pendingContentSaves: [String: Task<Void, Never>] = [:]
@@ -94,8 +95,15 @@ final class NotesStore: ObservableObject {
     func createNewNote(color: NoteColor? = nil, initialText: String = "") -> StickyNote {
         let filename = generateUniqueFilename()
         let chosenColor = color ?? nextPaletteColor()
-        var state = nextCascadeState(color: chosenColor)
-        state.isPinned = false
+        let size = StickyNote.recommendedSize(for: initialText)
+        let state = NoteWindowState(
+            color: chosenColor,
+            x: 0,
+            y: 0,
+            width: Double(size.width),
+            height: Double(size.height),
+            isPinned: true
+        )
 
         let number = nextAvailableNumber(used: Set(notes.map(\.number)))
         let note = StickyNote(filename: filename, number: number, text: initialText, state: state)
@@ -187,7 +195,13 @@ final class NotesStore: ObservableObject {
         for filename in noteFiles {
             let url = fileURL(for: filename)
             guard let content = try? String(contentsOf: url, encoding: .utf8) else { continue }
-            let state = stateFile.notes[filename] ?? nextCascadeState(color: .yellow, existingFrames: loaded.map(\.frame))
+            let size = StickyNote.recommendedSize(for: content)
+            let state = stateFile.notes[filename] ?? NoteWindowState(
+                color: .yellow,
+                width: Double(size.width),
+                height: Double(size.height),
+                isPinned: true
+            )
             let number: Int
             if let savedNum = state.number, savedNum > 0 {
                 number = savedNum
@@ -248,7 +262,13 @@ final class NotesStore: ObservableObject {
                 let url = fileURL(for: filename)
                 guard let content = try? String(contentsOf: url, encoding: .utf8) else { continue }
                 let staged = stagedExternalStates.removeValue(forKey: filename)
-                let state = stateMap[filename] ?? staged ?? nextCascadeState(color: nextPaletteColor())
+                let size = StickyNote.recommendedSize(for: content)
+                let state = stateMap[filename] ?? staged ?? NoteWindowState(
+                    color: nextPaletteColor(),
+                    width: Double(size.width),
+                    height: Double(size.height),
+                    isPinned: true
+                )
                 let number: Int
                 if let specified = state.number, specified > 0, !usedNumbers.contains(specified) {
                     number = specified
@@ -276,6 +296,7 @@ final class NotesStore: ObservableObject {
                     note.text = diskContent
                     lastWrittenMarkdown[filename] = diskContent
                     lastDiskModDate[filename] = modificationDate(of: url)
+                    onExternalContentChanged?(note)
                 }
             }
 

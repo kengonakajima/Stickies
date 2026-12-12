@@ -1,26 +1,11 @@
 import SwiftUI
 import AppKit
 
-/// Native drag handle view so dragging the slim left strip smoothly moves the borderless window.
-private struct WindowDragHandle: NSViewRepresentable {
-    func makeNSView(context: Context) -> DragHandleNSView {
-        DragHandleNSView()
-    }
-    func updateNSView(_ nsView: DragHandleNSView, context: Context) {}
-
-    final class DragHandleNSView: NSView {
-        override func mouseDown(with event: NSEvent) {
-            window?.performDrag(with: event)
-        }
-    }
-}
-
 struct StickyNoteView: View {
     @ObservedObject var note: StickyNote
     @ObservedObject var store: NotesStore
 
     var onCreateNewNote: () -> Void
-    var onTogglePin: () -> Void
     var onColorChanged: (NoteColor) -> Void
     var onArchiveNote: () -> Void
 
@@ -58,11 +43,6 @@ struct StickyNoteView: View {
                     }
                 }
             }
-            Button(note.isPinned ? "最前面表示を解除" : "常に最前面に表示") {
-                note.isPinned.toggle()
-                onTogglePin()
-                store.scheduleSaveState()
-            }
             Divider()
             Button("Finder でファイルを表示") {
                 let url = store.fileURL(for: note.filename)
@@ -81,7 +61,6 @@ struct StickyNoteView: View {
             let height = geo.size.height
             ZStack {
                 note.color.headerColor
-                WindowDragHandle()
 
                 VStack(spacing: 1) {
                     // Small square close/archive button at top-left
@@ -102,18 +81,17 @@ struct StickyNoteView: View {
                     .onHover { isHoveringCloseBox = $0 }
                     .help(note.isEffectivelyEmpty ? "閉じる（削除）" : "完了して消す（archive/ へ移動）")
 
-                    // Stable note number badge (passes drag through to WindowDragHandle)
+                    // Stable note number badge
                     Text("\(note.number)")
                         .font(.system(size: 8.5, weight: .bold, design: .monospaced))
-                        .foregroundColor(note.isPinned ? note.color.accentColor : Color.black.opacity(0.52))
+                        .foregroundColor(note.color.accentColor)
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
-                        .allowsHitTesting(false)
 
                     Spacer(minLength: 0)
 
                     // Show extra controls when there is enough vertical room
-                    if height >= 84 && (isHoveringSideBar || showColorPicker) {
+                    if height >= 66 && (isHoveringSideBar || showColorPicker) {
                         Button {
                             onCreateNewNote()
                         } label: {
@@ -127,7 +105,7 @@ struct StickyNoteView: View {
                         .help("新規付箋 (⌘N)")
                     }
 
-                    if height >= 66 && (isHoveringSideBar || showColorPicker) {
+                    if height >= 48 && (isHoveringSideBar || showColorPicker) {
                         Button {
                             showColorPicker.toggle()
                         } label: {
@@ -165,22 +143,6 @@ struct StickyNoteView: View {
                             }
                             .padding(8)
                         }
-                    }
-
-                    if height >= 48 && (isHoveringSideBar || note.isPinned) {
-                        Button {
-                            note.isPinned.toggle()
-                            onTogglePin()
-                            store.scheduleSaveState()
-                        } label: {
-                            Image(systemName: note.isPinned ? "pin.fill" : "pin")
-                                .font(.system(size: 7.5, weight: .semibold))
-                                .foregroundColor(note.isPinned ? note.color.accentColor : Color.black.opacity(0.5))
-                                .frame(width: 14, height: 12)
-                                .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .help(note.isPinned ? "最前面表示を解除" : "常に最前面に表示")
                     }
                 }
                 .padding(.vertical, 2)
