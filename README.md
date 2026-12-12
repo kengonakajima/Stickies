@@ -65,3 +65,6 @@ AI エージェントは以下の規約に従って `~/.postit/`（または設�
 
 - `number`: 画面に表示される安定した通し番号（`1, 2, 3...`）。エージェントへ「4番を消して」のように指定できます
 - `color`: `"yellow"` | `"red"` | `"pink"` | `"blue"` | `"green"` | `"purple"` | `"white"`（エージェントへ「赤の付箋を消して」のように指定できます）
+
+### 3. 変更履歴ログ（`history.jsonl`）
+アプリ側・外部（エージェント）側のすべての変更（`create` / `edit` / `color` / `number` / `resize` / `archive` / `delete`）は、`~/.postit/history.jsonl` へ 1 行 1 イベントの JSON Lines 形式で自動追記されます。
