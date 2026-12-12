@@ -46,7 +46,7 @@ final class NotesStore: ObservableObject {
             return URL(fileURLWithPath: saved, isDirectory: true)
         }
         let home = FileManager.default.homeDirectoryForCurrentUser
-        return home.appendingPathComponent("postit/notes", isDirectory: true)
+        return home.appendingPathComponent(".postit", isDirectory: true)
     }
 
     var stateFileURL: URL {
@@ -425,7 +425,7 @@ final class NotesStore: ObservableObject {
         1枚の付箋 = 1つの TODO / メモです。
         終わったら左上の小さな四角をクリックして消せます（archive/ へ退避）。
 
-        ~/postit/notes/*.txt をエージェントから直接追加・編集・削除できます。
+        ~/.postit/*.txt をエージェントから直接追加・編集・削除できます。
         """
         let url = fileURL(for: "welcome.txt")
         try? (sample + "\n").write(to: url, atomically: true, encoding: .utf8)
