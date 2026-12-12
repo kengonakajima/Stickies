@@ -1,0 +1,7 @@
+.build/
+.swiftpm/
+PostIt.app/
+notes/
+.DS_Store
+*.xcodeproj
+*.xcworkspace
