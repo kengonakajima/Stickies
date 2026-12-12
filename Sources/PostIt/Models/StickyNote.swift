@@ -9,6 +9,7 @@ struct ScreenBounds: Codable, Equatable, Sendable {
 }
 
 struct NoteWindowState: Codable, Equatable, Sendable {
+    var number: Int?
     var color: NoteColor
     var x: Double
     var y: Double
@@ -17,6 +18,7 @@ struct NoteWindowState: Codable, Equatable, Sendable {
     var isPinned: Bool
 
     init(
+        number: Int? = nil,
         color: NoteColor = .yellow,
         x: Double = 140,
         y: Double = 520,
@@ -24,6 +26,7 @@ struct NoteWindowState: Codable, Equatable, Sendable {
         height: Double = 150,
         isPinned: Bool = false
     ) {
+        self.number = number
         self.color = color
         self.x = x
         self.y = y
@@ -35,6 +38,7 @@ struct NoteWindowState: Codable, Equatable, Sendable {
     /// Tolerant decoding so agents can omit fields (e.g. specify only color, x, y).
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.number = try? c.decodeIfPresent(Int.self, forKey: .number)
         self.color = (try? c.decodeIfPresent(NoteColor.self, forKey: .color)) ?? .yellow
         self.x = (try? c.decodeIfPresent(Double.self, forKey: .x)) ?? 140
         self.y = (try? c.decodeIfPresent(Double.self, forKey: .y)) ?? 520
@@ -80,13 +84,15 @@ final class StickyNote: ObservableObject, Identifiable {
     let id: String
     var filename: String { id }
 
+    @Published var number: Int
     @Published var text: String
     @Published var color: NoteColor
     @Published var isPinned: Bool
     @Published var frame: CGRect
 
-    init(filename: String, text: String, state: NoteWindowState) {
+    init(filename: String, number: Int, text: String, state: NoteWindowState) {
         self.id = filename
+        self.number = number
         self.text = text
         self.color = state.color
         self.isPinned = state.isPinned
@@ -95,6 +101,7 @@ final class StickyNote: ObservableObject, Identifiable {
 
     var windowState: NoteWindowState {
         NoteWindowState(
+            number: number,
             color: color,
             x: Double(frame.origin.x.rounded()),
             y: Double(frame.origin.y.rounded()),

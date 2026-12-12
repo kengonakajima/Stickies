@@ -157,9 +157,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             emptyItem.isEnabled = false
             menu.addItem(emptyItem)
         } else {
-            for note in store.notes {
+            for note in store.notes.sorted(by: { $0.number < $1.number }) {
                 let prefix = note.isPinned ? "📌 " : ""
-                let title = "\(prefix)\(note.displayTitle.prefix(32))"
+                let title = "#\(note.number) \(prefix)\(note.displayTitle.prefix(30))"
                 let item = NSMenuItem(title: title, action: #selector(focusNoteFromMenu(_:)), keyEquivalent: "")
                 item.target = self
                 item.representedObject = note.filename

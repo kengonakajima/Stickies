@@ -97,7 +97,8 @@ final class NotesStore: ObservableObject {
         var state = nextCascadeState(color: chosenColor)
         state.isPinned = false
 
-        let note = StickyNote(filename: filename, text: initialText, state: state)
+        let number = nextAvailableNumber(used: Set(notes.map(\.number)))
+        let note = StickyNote(filename: filename, number: number, text: initialText, state: state)
         notes.append(note)
 
         writeMarkdownImmediately(for: note)
@@ -176,11 +177,25 @@ final class NotesStore: ObservableObject {
         let noteFiles = listNoteFilenames()
 
         var loaded: [StickyNote] = []
+        var usedNumbers = Set<Int>()
+        // First reserve numbers explicitly saved in .postit-state.json
+        for filename in noteFiles {
+            if let num = stateFile.notes[filename]?.number, num > 0 {
+                usedNumbers.insert(num)
+            }
+        }
         for filename in noteFiles {
             let url = fileURL(for: filename)
             guard let content = try? String(contentsOf: url, encoding: .utf8) else { continue }
             let state = stateFile.notes[filename] ?? nextCascadeState(color: .yellow, existingFrames: loaded.map(\.frame))
-            let note = StickyNote(filename: filename, text: content, state: state)
+            let number: Int
+            if let savedNum = state.number, savedNum > 0 {
+                number = savedNum
+            } else {
+                number = nextAvailableNumber(used: usedNumbers)
+                usedNumbers.insert(number)
+            }
+            let note = StickyNote(filename: filename, number: number, text: content, state: state)
             loaded.append(note)
             lastWrittenMarkdown[filename] = content
             lastDiskModDate[filename] = modificationDate(of: url)
@@ -228,12 +243,20 @@ final class NotesStore: ObservableObject {
         let added = diskFiles.subtracting(currentFiles).sorted()
         if !added.isEmpty {
             let stateMap = externalStateMap ?? readStateFileFromDisk().notes
+            var usedNumbers = Set(notes.map(\.number))
             for filename in added {
                 let url = fileURL(for: filename)
                 guard let content = try? String(contentsOf: url, encoding: .utf8) else { continue }
                 let staged = stagedExternalStates.removeValue(forKey: filename)
                 let state = stateMap[filename] ?? staged ?? nextCascadeState(color: nextPaletteColor())
-                let note = StickyNote(filename: filename, text: content, state: state)
+                let number: Int
+                if let specified = state.number, specified > 0, !usedNumbers.contains(specified) {
+                    number = specified
+                } else {
+                    number = nextAvailableNumber(used: usedNumbers)
+                }
+                usedNumbers.insert(number)
+                let note = StickyNote(filename: filename, number: number, text: content, state: state)
                 notes.append(note)
                 lastWrittenMarkdown[filename] = content
                 lastDiskModDate[filename] = modificationDate(of: url)
@@ -256,9 +279,13 @@ final class NotesStore: ObservableObject {
                 }
             }
 
-            // Apply external state changes (e.g. agent changed color or pin status)
+            // Apply external state changes (e.g. agent changed color, number, or pin status)
             if let extState = externalStateMap?[filename] {
                 var windowChanged = false
+                if let extNum = extState.number, extNum > 0, note.number != extNum {
+                    note.number = extNum
+                    windowChanged = true
+                }
                 if note.color != extState.color {
                     note.color = extState.color
                     windowChanged = true
@@ -396,8 +423,16 @@ final class NotesStore: ObservableObject {
         return candidate
     }
 
+    private func nextAvailableNumber(used: Set<Int>) -> Int {
+        var n = 1
+        while used.contains(n) {
+            n += 1
+        }
+        return n
+    }
+
     private func nextPaletteColor() -> NoteColor {
-        let order: [NoteColor] = [.yellow, .blue, .pink, .green, .purple, .white]
+        let order: [NoteColor] = [.yellow, .blue, .pink, .green, .purple, .red, .white]
         return order[notes.count % order.count]
     }
 
