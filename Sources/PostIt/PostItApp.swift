@@ -26,8 +26,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         store = NotesStore()
 
         visibilityController = VisibilityController(
-            hotZoneProvider: { [weak self] in
-                self?.currentHotZone() ?? .zero
+            triggerZoneProvider: { [weak self] in
+                self?.currentTriggerZone() ?? .zero
+            },
+            keepVisibleZoneProvider: { [weak self] in
+                self?.currentKeepVisibleZone() ?? .zero
             },
             onVisibilityChanged: { [weak self] visible in
                 self?.applyVisibility(visible, animated: true)
@@ -157,19 +160,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         store.scheduleSaveState()
     }
 
-    private func currentHotZone() -> CGRect {
+    /// Narrow 20px strip along the right edge of the screen to trigger reveal without blocking other apps' UI.
+    private func currentTriggerZone() -> CGRect {
         let screenFrame = NSScreen.main?.visibleFrame ?? CGRect(x: 0, y: 0, width: 1440, height: 900)
-        // Always keep a slim right-edge trigger strip in the upper half of the screen
-        let edgeTrigger = CGRect(
-            x: screenFrame.maxX - 32,
-            y: screenFrame.midY,
-            width: 32,
-            height: screenFrame.height / 2
+        let triggerWidth: CGFloat = 20
+        let lowestNoteY = store.notes.map(\.frame.minY).min() ?? screenFrame.midY
+        let minY = max(screenFrame.minY, min(screenFrame.midY, lowestNoteY - 12))
+        return CGRect(
+            x: screenFrame.maxX - triggerWidth,
+            y: minY,
+            width: triggerWidth,
+            height: screenFrame.maxY - minY
         )
+    }
 
-        var unionRect = edgeTrigger
+    /// Once visible, keep stickies open while the cursor moves onto any sticky note (+12px buffer).
+    private func currentKeepVisibleZone() -> CGRect {
+        var unionRect = currentTriggerZone()
         for note in store.notes {
-            let expanded = note.frame.insetBy(dx: -36, dy: -36)
+            let expanded = note.frame.insetBy(dx: -12, dy: -12)
             unionRect = unionRect.union(expanded)
         }
         return unionRect

@@ -29,13 +29,16 @@ final class VisibilityController {
     private var peekUntil: Date = .distantPast
     private var timer: Timer?
 
-    /// Provides the current bounding box of all sticky notes (in screen coordinates).
-    var hotZoneProvider: () -> CGRect
+    /// Narrow edge zone that triggers stickies to appear when currently hidden.
+    var triggerZoneProvider: () -> CGRect
+    /// Broader zone (notes + edge) that keeps stickies visible while interacting with them.
+    var keepVisibleZoneProvider: () -> CGRect
     /// Called whenever visibility changes.
     var onVisibilityChanged: (Bool) -> Void
 
     init(
-        hotZoneProvider: @escaping () -> CGRect,
+        triggerZoneProvider: @escaping () -> CGRect,
+        keepVisibleZoneProvider: @escaping () -> CGRect,
         onVisibilityChanged: @escaping (Bool) -> Void
     ) {
         let savedThreshold = UserDefaults.standard.double(forKey: Self.idleThresholdKey)
@@ -47,7 +50,8 @@ final class VisibilityController {
             self.isAutoHideEnabled = true
         }
 
-        self.hotZoneProvider = hotZoneProvider
+        self.triggerZoneProvider = triggerZoneProvider
+        self.keepVisibleZoneProvider = keepVisibleZoneProvider
         self.onVisibilityChanged = onVisibilityChanged
     }
 
@@ -93,10 +97,10 @@ final class VisibilityController {
         if Date() < peekUntil {
             return true
         }
-        // Keep visible when mouse cursor approaches the stickies / top-right edge
+        // Hysteresis: require tight right-edge (20px) to reveal, then keep visible while cursor is over stickies
         let mouse = NSEvent.mouseLocation
-        let hotZone = hotZoneProvider()
-        if hotZone.contains(mouse) {
+        let activeZone = isVisible ? keepVisibleZoneProvider() : triggerZoneProvider()
+        if activeZone.contains(mouse) {
             return true
         }
         // Reappear when user has been idle for `idleThreshold` seconds (kCGAnyInputEventType = ~0)
