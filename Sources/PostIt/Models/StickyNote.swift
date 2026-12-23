@@ -129,7 +129,7 @@ final class StickyNote: ObservableObject, Identifiable {
     static func recommendedSize(for text: String) -> CGSize {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         if trimmed.isEmpty {
-            return CGSize(width: 215, height: 48)
+            return CGSize(width: 215, height: 28)
         }
         let rawLines = trimmed.components(separatedBy: .newlines)
         let lineCount = max(1, rawLines.count)
