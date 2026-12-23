@@ -108,6 +108,35 @@ final class StickyWindowController: NSWindowController, NSWindowDelegate {
         }
     }
 
+    func focusEditor() {
+        guard let window else { return }
+        window.makeKeyAndOrderFront(nil)
+        if let textView = findTextView(in: window.contentView) {
+            window.makeFirstResponder(textView)
+        } else {
+            DispatchQueue.main.async { [weak self] in
+                guard let self, let win = self.window else { return }
+                win.makeKeyAndOrderFront(nil)
+                if let tv = self.findTextView(in: win.contentView) {
+                    win.makeFirstResponder(tv)
+                }
+            }
+        }
+    }
+
+    private func findTextView(in view: NSView?) -> NSTextView? {
+        guard let view else { return nil }
+        if let tv = view as? NSTextView {
+            return tv
+        }
+        for subview in view.subviews {
+            if let found = findTextView(in: subview) {
+                return found
+            }
+        }
+        return nil
+    }
+
     func windowDidResize(_ notification: Notification) {
         guard !isApplyingLayout, let window else { return }
         note.frame = window.frame

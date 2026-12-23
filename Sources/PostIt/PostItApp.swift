@@ -198,7 +198,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if let controller = controllers[note.filename] {
             NSApp.activate(ignoringOtherApps: true)
             controller.setVisible(true, animated: false)
-            controller.window?.makeKeyAndOrderFront(nil)
+            controller.focusEditor()
         }
     }
 
@@ -255,7 +255,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         visibilityController.triggerPeek(duration: 4.0)
         NSApp.activate(ignoringOtherApps: true)
         controller.setVisible(true, animated: false)
-        controller.window?.makeKeyAndOrderFront(nil)
+        controller.focusEditor()
     }
 
     // MARK: - Menu Bar Status Item
